@@ -83,7 +83,7 @@ $uslugi = $pdo->query('SELECT id, nazwa, czas, cena FROM uslugi ORDER BY nazwa')
                   <th></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody id="lista-uslug">
                 <?php foreach ($uslugi as $usluga): ?>
                   <tr>
                     <td><?= htmlspecialchars($usluga['nazwa']) ?></td>
@@ -104,7 +104,7 @@ $uslugi = $pdo->query('SELECT id, nazwa, czas, cena FROM uslugi ORDER BY nazwa')
         </div>
 
         <div class="col-lg-4">
-          <form method="post" class="card card-body">
+          <form method="post" class="card card-body" id="form-usluga">
             <h2 class="h5 mb-3">Dodaj usługę</h2>
             <input type="hidden" name="akcja" value="dodaj" />
             <div class="mb-3">
@@ -120,9 +120,11 @@ $uslugi = $pdo->query('SELECT id, nazwa, czas, cena FROM uslugi ORDER BY nazwa')
               <input id="cena" name="cena" type="number" min="1" class="form-control" required />
             </div>
             <button class="btn btn-primary w-100">Dodaj</button>
+            <div id="komunikat" class="mt-3" role="status"></div>
           </form>
         </div>
       </div>
     </main>
+    <script src="admin.js" defer></script>
   </body>
 </html>
