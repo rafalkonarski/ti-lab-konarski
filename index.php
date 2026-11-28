@@ -110,6 +110,7 @@ $cennik = $pdo->query('SELECT nazwa, czas, cena FROM uslugi ORDER BY cena')->fet
 
       <section id="cennik">
         <h2>Cennik stanowiskowy</h2>
+        <p id="status" role="status"></p>
         <div class="cennik-uklad">
           <div class="tabela-ramka">
             <table class="price-table">
@@ -120,7 +121,7 @@ $cennik = $pdo->query('SELECT nazwa, czas, cena FROM uslugi ORDER BY cena')->fet
                   <th class="num">Cena</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody id="cennik-body">
                 <?php foreach ($cennik as $usluga): ?>
                   <tr>
                     <td class="service"><?= htmlspecialchars($usluga['nazwa']) ?></td>
