@@ -111,6 +111,10 @@ $cennik = $pdo->query('SELECT nazwa, czas, cena FROM uslugi ORDER BY cena')->fet
       <section id="cennik">
         <h2>Cennik stanowiskowy</h2>
         <p id="status" role="status"></p>
+        <p class="filtr">
+          <label for="max">Cena do (zł):</label>
+          <input type="number" id="max" min="0" placeholder="np.60">
+        </p>
         <div class="cennik-uklad">
           <div class="tabela-ramka">
             <table class="price-table">
@@ -134,13 +138,13 @@ $cennik = $pdo->query('SELECT nazwa, czas, cena FROM uslugi ORDER BY cena')->fet
           </div>
 
           <figure class="wykres">
-            <figcaption>Wykres cen</figcaption>
+            <figcaption id="wykres-tytul-tekst">Wykres cen</figcaption>
             <?php
             $najdrozsza = $cennik ? max(array_column($cennik, 'cena')) : 1;
             $wysokoscWiersza = 32;
             $wysokoscWykresu = count($cennik) * $wysokoscWiersza;
             ?>
-            <svg viewBox="0 0 280 <?= $wysokoscWykresu ?>" width="100%" class="chart-svg"
+            <svg id="wykres" viewBox="0 0 280 <?= $wysokoscWykresu ?>" width="100%" class="chart-svg"
                  role="img" aria-labelledby="wykres-tytul">
               <title id="wykres-tytul">Porównanie cen usług</title>
               <?php foreach ($cennik as $i => $usluga): ?>

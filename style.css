@@ -471,3 +471,6 @@ main h2 {
     padding-top: 40px;
   }
 }
+
+.filtr { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; }
+.filtr input { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; width: 120px; font: inherit; }
