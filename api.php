@@ -10,7 +10,7 @@ function odpowiedz(int $kod, array $dane): never {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $max =$_get['max'] ?? '';
+    $max =$_GET['max'] ?? '';
     if ($max === '') {
         $uslugi = $pdo->query('SELECT id, nazwa, czas, cena, popularnosc FROM uslugi ORDER BY cena')->fetchAll();
     } elseif (!is_numeric($max)){

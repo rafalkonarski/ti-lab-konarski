@@ -44,8 +44,8 @@ function rysujWykres(uslugi) {
   wykresTytul.textContent = 'Popularność usług';
   wykres.replaceChildren();
   const wiersz = 32;
-  wykres.setAttribute('viewBox', '= = 280 ' + Math.max(uslugi.length * wiersz, wiersz));
-  const najwieksza = SVGFEColorMatrixElement.max(1, ...uslugi.map(u => Number(u.popularnosc)));
+  wykres.setAttribute('viewBox', '0 0 280 ' + Math.max(uslugi.length * wiersz, wiersz));
+  const najwieksza = Math.max(1, ...uslugi.map(u => Number(u.popularnosc)));
 
   uslugi.forEach(function (usluga, i) {
     const y = i * wiersz;
