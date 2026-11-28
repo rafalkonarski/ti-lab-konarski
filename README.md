@@ -17,10 +17,11 @@ GitHub Pages nie uruchamia PHP, dlatego cennik z bazy danych i panel administrac
 | Lab 1 | HTML, CSS i GitHub | `index.html`, `style.css` |
 | Lab 2 | JavaScript, PHP i SVG | `app.js`, `index.php` |
 | Lab 3 | PHP, baza danych i mini-CMS | `baza.php`, `setup.php`, `login.php`, `auth.php`, `admin.php`, `wyloguj.php` |
+| Lab 4 | API i fetch (cennik na żywo) | `api.php`, `app.js`, `admin.js` |
 
 ## Uruchomienie lokalne
 
-Wymagane jest PHP 8 z rozszerzeniem `pdo_sqlite` (dostępne od razu w GitHub Codespaces; w XAMPP trzeba je włączyć w `php.ini`).
+Wymagane jest PHP 8.1+ z rozszerzeniami `pdo_sqlite` i `mbstring` (dostępne od razu w GitHub Codespaces; w XAMPP `pdo_sqlite` trzeba włączyć w `php.ini`; na Ubuntu: `sudo apt install php-cli php-sqlite3 php-mbstring`).
 
 ```
 php setup.php 'twoje-haslo'
@@ -29,8 +30,20 @@ php -S localhost:8000
 
 - strona: http://localhost:8000
 - panel administracyjny: http://localhost:8000/admin.php (login `admin`, hasło podane przy `setup.php`)
+- API: http://localhost:8000/api.php
 
 `setup.php` zakłada tabele, wstawia przykładowe usługi i tworzy konto administratora. Uruchamia się go tylko z terminala, a ponowne uruchomienie nie dubluje danych. Plik bazy `szprycha.sqlite` nie trafia do repozytorium (`.gitignore`).
+
+## API (Lab 4)
+
+`api.php` zwraca dane w formacie JSON (`Content-Type: application/json`). Strona główna pobiera z niego cennik przez `fetch` i sama rysuje tabelę oraz wykres popularności (SVG), a panel dodaje usługi bez przeładowania strony.
+
+| Żądanie | Opis | Kody odpowiedzi |
+| --- | --- | --- |
+| `GET api.php` | wszystkie usługi, posortowane po cenie | 200 |
+| `GET api.php?max=60` | usługi z ceną do 60 zł (filtr na żywo z opóźnieniem 300 ms) | 200, 400 (max nie jest liczbą) |
+| `POST api.php` z JSON `{"nazwa", "czas", "cena"}` | dodanie usługi (tylko po zalogowaniu) | 201, 401 (brak sesji), 415 (nie JSON), 400 (złe dane) |
+| inna metoda (np. `PUT`) | nieobsługiwana | 405 |
 
 ## Bezpieczeństwo
 
@@ -39,7 +52,9 @@ php -S localhost:8000
 - hasła zapisywane jako skrót `password_hash()`, sprawdzane przez `password_verify()`
 - panel chroniony strażnikiem `auth.php`, nowy identyfikator sesji po zalogowaniu
 - zmiany w bazie tylko metodą POST, z przekierowaniem po zapisie (wzorzec Post/Redirect/Get)
+- dane z API wstawiane do strony przez `textContent`, nigdy `innerHTML` (ochrona przed XSS po stronie JavaScriptu)
+- zapis przez API sprawdza kolejno: sesję (401), format JSON (415, utrudnia CSRF) i poprawność danych (400); walidacja w przeglądarce (`min`, `required`) to tylko wygoda, właściwa walidacja jest na serwerze
 
 ## Technologie
 
-HTML5, CSS3 (Flexbox, Grid), JavaScript, PHP 8, SQLite (PDO), Bootstrap 5.3 (panel administracyjny)
+HTML5, CSS3 (Flexbox, Grid), JavaScript (Fetch API, async/await, SVG), PHP 8, JSON, SQLite (PDO), Bootstrap 5.3 (panel administracyjny)
