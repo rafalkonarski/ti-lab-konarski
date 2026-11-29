@@ -1,0 +1,13 @@
+{
+  "name": "Szprycha (PHP + SQLite)",
+  "image": "mcr.microsoft.com/devcontainers/php:1-8.3",
+  "postCreateCommand": "php setup.php demo1234",
+  "postAttachCommand": "php -S 0.0.0.0:8000",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "Strona", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "vscode": { "extensions": ["bmewburn.vscode-intelephense-client"] }
+  }
+}
