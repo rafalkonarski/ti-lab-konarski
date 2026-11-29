@@ -4,7 +4,8 @@ $rok = date('Y');
 $imie = $_GET['imie'] ?? 'Gościu';
 
 require 'baza.php';
-$cennik = $pdo->query('SELECT nazwa, czas, cena FROM uslugi ORDER BY cena')->fetchAll();
+$cennik = $pdo->query('SELECT id, nazwa, czas, cena FROM uslugi ORDER BY cena')->fetchAll();
+$dzisiaj = date('Y-m-d');
 
 ?>
 <!doctype html>
@@ -16,6 +17,16 @@ $cennik = $pdo->query('SELECT nazwa, czas, cena FROM uslugi ORDER BY cena')->fet
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
     <title><?= htmlspecialchars($firma) ?></title>
+    <script>
+      // motyw ustawiany od razu w <head>, żeby strona nie "mrugała" jasnym kolorem
+      try {
+        const zapisany = localStorage.getItem('motyw');
+        const systemCiemny = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (zapisany === 'ciemny' || (!zapisany && systemCiemny)) {
+          document.documentElement.classList.add('ciemny');
+        }
+      } catch (e) {}
+    </script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -31,13 +42,20 @@ $cennik = $pdo->query('SELECT nazwa, czas, cena FROM uslugi ORDER BY cena')->fet
         <span>Szprycha</span>
       </a>
 
-      <button class="menu-toggle" aria-expanded="false" aria-label="Przełącz nawigację">
+      <div class="naglowek-akcje">
+        <button class="przelacz-motyw" type="button" aria-label="Przełącz tryb ciemny" title="Tryb jasny / ciemny">
+          <span class="ikona-ksiezyc" aria-hidden="true">🌙</span>
+          <span class="ikona-slonce" aria-hidden="true">☀️</span>
+        </button>
+        <button class="menu-toggle" aria-expanded="false" aria-label="Przełącz nawigację">
         Menu
-      </button>
+        </button>
+      </div>
 
       <nav class="menu">
         <a href="#uslugi">Usługi</a>
         <a href="#cennik">Cennik</a>
+        <a href="#rezerwacja">Rezerwacja</a>
         <a href="#kontakt">Kontakt</a>
       </nav>
     </header>
@@ -50,13 +68,18 @@ $cennik = $pdo->query('SELECT nazwa, czas, cena FROM uslugi ORDER BY cena')->fet
             Pracownia rowerowa w Bydgoszczy. Nie traktujemy rowerów taśmowo: każdy napęd myjemy ultradźwiękowo, a naciąg szprych badamy tensometrem.
           </p>
           <div class="powitanie-akcje">
-            <a href="tel:500100100" class="btn btn-primary">Umów serwis: 500 100 100</a>
+            <a href="#rezerwacja" class="btn btn-primary">Zarezerwuj termin</a>
             <a href="#cennik" class="btn btn-secondary">Zobacz cennik</a>
           </div>
           <div class="powitanie-info">
             <div>
               <span>Godziny</span>
               <strong>Pn–Pt 9–18, Sob 10–14</strong>
+              <em id="status-otwarcia" class="status-otwarcia" hidden></em>
+            </div>
+            <div>
+              <span>Telefon</span>
+              <strong><a href="tel:500100100">500 100 100</a></strong>
             </div>
             <div>
               <span>Adres</span>
@@ -141,7 +164,7 @@ $cennik = $pdo->query('SELECT nazwa, czas, cena FROM uslugi ORDER BY cena')->fet
             <figcaption id="wykres-tytul-tekst">Wykres cen</figcaption>
             <?php
             $najdrozsza = $cennik ? max(array_column($cennik, 'cena')) : 1;
-            $wysokoscWiersza = 32;
+            $wysokoscWiersza = 40;
             $wysokoscWykresu = count($cennik) * $wysokoscWiersza;
             ?>
             <svg id="wykres" viewBox="0 0 280 <?= $wysokoscWykresu ?>" width="100%" class="chart-svg"
@@ -155,6 +178,44 @@ $cennik = $pdo->query('SELECT nazwa, czas, cena FROM uslugi ORDER BY cena')->fet
               <?php endforeach; ?>
             </svg>
           </figure>
+        </div>
+      </section>
+
+      <section id="rezerwacja">
+        <h2>Zarezerwuj termin</h2>
+        <div class="rezerwacja-uklad">
+          <div class="rezerwacja-opis">
+            <p>Wybierz usługę i dzień, w którym przywieziesz rower. Oddzwonimy, żeby potwierdzić godzinę.</p>
+            <ul>
+              <li>Pn–Pt 9:00–18:00, Sob 10:00–14:00</li>
+              <li>Termin do 60 dni naprzód</li>
+              <li>W niedzielę nieczynne</li>
+            </ul>
+          </div>
+          <form id="form-rezerwacja" class="rezerwacja-form" novalidate>
+            <label>Usługa
+              <select name="usluga_id" required>
+                <option value="">— wybierz —</option>
+                <?php foreach ($cennik as $usluga): ?>
+                  <option value="<?= (int) $usluga['id'] ?>"><?= htmlspecialchars($usluga['nazwa']) ?> (<?= (int) $usluga['cena'] ?> zł)</option>
+                <?php endforeach; ?>
+              </select>
+            </label>
+            <label>Dzień
+              <input type="date" name="data" required min="<?= $dzisiaj ?>">
+            </label>
+            <label>Imię
+              <input type="text" name="imie" required minlength="2" maxlength="50" autocomplete="given-name">
+            </label>
+            <label>Telefon
+              <input type="tel" name="telefon" required placeholder="500 100 100" autocomplete="tel">
+            </label>
+            <label class="pelna">Uwagi (opcjonalnie)
+              <textarea name="uwagi" rows="3" maxlength="300" placeholder="np. skrzypi suport"></textarea>
+            </label>
+            <button class="btn btn-primary pelna" type="submit">Wyślij rezerwację</button>
+            <p id="rezerwacja-komunikat" class="komunikat pelna" role="status"></p>
+          </form>
         </div>
       </section>
     </main>
