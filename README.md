@@ -18,6 +18,11 @@ GitHub Pages nie uruchamia PHP, dlatego cennik z bazy danych i panel administrac
 | Lab 2 | JavaScript, PHP i SVG | `app.js`, `index.php` |
 | Lab 3 | PHP, baza danych i mini-CMS | `baza.php`, `setup.php`, `login.php`, `auth.php`, `admin.php`, `wyloguj.php` |
 | Lab 4 | API i fetch (cennik na żywo) | `api.php`, `app.js`, `admin.js` |
+| Rozszerzenia | tryb ciemny, animacje, status otwarcia, rezerwacje online | `style.css`, `app.js`, `rezerwacje.php`, `admin.php` |
+
+## Uruchomienie w GitHub Codespaces (najszybciej)
+
+Code → Codespaces → Create codespace on main. Baza zakłada się sama; w terminalu `php -S 0.0.0.0:8000`, potem zakładka **Ports** → port 8000. Panel: login `admin`, hasło `demo1234` (tylko baza testowa w Codespaces).
 
 ## Uruchomienie lokalne
 
@@ -44,6 +49,20 @@ php -S localhost:8000
 | `GET api.php?max=60` | usługi z ceną do 60 zł (filtr na żywo z opóźnieniem 300 ms) | 200, 400 (max nie jest liczbą) |
 | `POST api.php` z JSON `{"nazwa", "czas", "cena"}` | dodanie usługi (tylko po zalogowaniu) | 201, 401 (brak sesji), 415 (nie JSON), 400 (złe dane) |
 | inna metoda (np. `PUT`) | nieobsługiwana | 405 |
+
+## Rozszerzenia
+
+- **Tryb ciemny** – przycisk 🌙/☀️ w nagłówku dodaje klasę `ciemny` do `<html>`; wybór zapisany w `localStorage`, domyślnie zgodnie z ustawieniem systemu (`prefers-color-scheme`).
+- **Animowany wykres popularności** – paski SVG „rosną” (`@keyframes` + `transform: scaleX`), wartość wypisana na końcu paska.
+- **Animacje przy przewijaniu** – `IntersectionObserver` dodaje klasę, gdy element pojawia się na ekranie; wyłączone przy `prefers-reduced-motion`.
+- **Status „Otwarte teraz / Zamknięte”** – JavaScript porównuje bieżący czas (przeliczony na strefę `Europe/Warsaw`) z godzinami otwarcia, odświeżany co minutę.
+- **Rezerwacje online** – formularz wysyła JSON przez `fetch` do `rezerwacje.php` (POST bez logowania; GET tylko dla admina). Serwer sprawdza usługę, imię, telefon (9 cyfr) i datę (od dziś do 60 dni, bez niedziel). W panelu lista rezerwacji ze zmianą statusu: nowa → potwierdzona → zrealizowana.
+
+| Żądanie | Opis | Kody odpowiedzi |
+| --- | --- | --- |
+| `POST rezerwacje.php` z JSON `{"usluga_id", "data", "imie", "telefon", "uwagi"}` | nowa rezerwacja | 201, 415, 400 |
+| `GET rezerwacje.php` | lista rezerwacji (tylko po zalogowaniu) | 200, 401 |
+| inna metoda | nieobsługiwana | 405 |
 
 ## Bezpieczeństwo
 

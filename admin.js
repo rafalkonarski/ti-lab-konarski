@@ -3,7 +3,7 @@ const komunikat = document.getElementById('komunikat');
 const lista = document.getElementById('lista-uslug');
 
 function pokazKomunikat(tekst, rodzaj) {
-    komunikat.className = 'alert alert -' + rodzaj + 'mt-3 mb-0';
+    komunikat.className = 'alert alert-' + rodzaj + ' mt-3 mb-0';
     komunikat.textContent = tekst;
 }
 

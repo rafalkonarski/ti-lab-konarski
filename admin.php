@@ -22,6 +22,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $blad = 'Podaj nazwę (do 100 znaków) i cenę większą od zera.';
     }
 
+    // rezerwacje: zmiana statusu i usuwanie
+    if ($akcja === 'status_rezerwacji') {
+        $status = $_POST['status'] ?? '';
+        if (in_array($status, ['nowa', 'potwierdzona', 'zrealizowana'], true)) {
+            $z = $pdo->prepare('UPDATE rezerwacje SET status = :status WHERE id = :id');
+            $z->execute(['status' => $status, 'id' => (int) ($_POST['id'] ?? 0)]);
+        }
+        header('Location: admin.php?ok=status#rezerwacje');
+        exit;
+    }
+
+    if ($akcja === 'usun_rezerwacje') {
+        $z = $pdo->prepare('DELETE FROM rezerwacje WHERE id = :id');
+        $z->execute(['id' => (int) ($_POST['id'] ?? 0)]);
+        header('Location: admin.php?ok=usunieto_rez#rezerwacje');
+        exit;
+    }
+
     if ($akcja === 'usun') {
         $z = $pdo->prepare('DELETE FROM uslugi WHERE id = :id');
         $z->execute(['id' => (int) ($_POST['id'] ?? 0)]);
@@ -33,10 +51,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $komunikaty = [
     'dodano' => 'Usługa dodana.',
     'usunieto' => 'Usługa usunięta.',
+    'status' => 'Zmieniono status rezerwacji.',
+    'usunieto_rez' => 'Rezerwacja usunięta.',
 ];
 $ok = $komunikaty[$_GET['ok'] ?? ''] ?? '';
 
 $uslugi = $pdo->query('SELECT id, nazwa, czas, cena FROM uslugi ORDER BY nazwa')->fetchAll();
+
+$rezerwacje = $pdo->query('SELECT r.id, u.nazwa AS usluga, r.imie, r.telefon, r.data, r.uwagi, r.status
+                           FROM rezerwacje r JOIN uslugi u ON u.id = r.usluga_id
+                           ORDER BY r.status = \'zrealizowana\', r.data')->fetchAll();
+$noweRezerwacje = count(array_filter($rezerwacje, fn($r) => $r['status'] === 'nowa'));
+$kolorStatusu = ['nowa' => 'warning', 'potwierdzona' => 'primary', 'zrealizowana' => 'success'];
 ?>
 <!doctype html>
 <html lang="pl">
@@ -124,6 +150,63 @@ $uslugi = $pdo->query('SELECT id, nazwa, czas, cena FROM uslugi ORDER BY nazwa')
           </form>
         </div>
       </div>
+
+      <h2 class="h3 mt-5 mb-3" id="rezerwacje">
+        Rezerwacje
+        <?php if ($noweRezerwacje): ?>
+          <span class="badge bg-warning text-dark align-middle fs-6"><?= $noweRezerwacje ?> nowe</span>
+        <?php endif; ?>
+      </h2>
+
+      <?php if (!$rezerwacje): ?>
+        <p class="text-muted">Brak rezerwacji. Pojawią się tu po wysłaniu formularza na stronie.</p>
+      <?php else: ?>
+        <div class="table-responsive">
+          <table class="table align-middle bg-white">
+            <thead>
+              <tr>
+                <th>Dzień</th>
+                <th>Usługa</th>
+                <th>Klient</th>
+                <th>Uwagi</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($rezerwacje as $r): ?>
+                <tr>
+                  <td class="text-nowrap"><?= htmlspecialchars($r['data']) ?></td>
+                  <td><?= htmlspecialchars($r['usluga']) ?></td>
+                  <td>
+                    <?= htmlspecialchars($r['imie']) ?><br>
+                    <a href="tel:<?= htmlspecialchars(preg_replace('/[^\d+]/', '', $r['telefon'])) ?>" class="small"><?= htmlspecialchars($r['telefon']) ?></a>
+                  </td>
+                  <td class="small text-muted"><?= htmlspecialchars($r['uwagi']) ?></td>
+                  <td>
+                    <form method="post" class="d-flex gap-2">
+                      <input type="hidden" name="akcja" value="status_rezerwacji" />
+                      <input type="hidden" name="id" value="<?= (int) $r['id'] ?>" />
+                      <select name="status" class="form-select form-select-sm border-<?= $kolorStatusu[$r['status']] ?? 'secondary' ?>" onchange="this.form.submit()">
+                        <?php foreach (['nowa', 'potwierdzona', 'zrealizowana'] as $s): ?>
+                          <option value="<?= $s ?>" <?= $s === $r['status'] ? 'selected' : '' ?>><?= $s ?></option>
+                        <?php endforeach; ?>
+                      </select>
+                    </form>
+                  </td>
+                  <td class="text-end">
+                    <form method="post" class="d-inline">
+                      <input type="hidden" name="akcja" value="usun_rezerwacje" />
+                      <input type="hidden" name="id" value="<?= (int) $r['id'] ?>" />
+                      <button class="btn btn-sm btn-outline-danger">Usuń</button>
+                    </form>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
     </main>
     <script src="admin.js" defer></script>
   </body>

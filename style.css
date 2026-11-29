@@ -474,3 +474,196 @@ main h2 {
 
 .filtr { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; }
 .filtr input { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; width: 120px; font: inherit; }
+/* ================================================================
+   NOWOŚCI: tryb ciemny, wykres, animacje, status otwarcia, rezerwacja
+   ================================================================ */
+
+/* --- przycisk motywu w nagłówku --- */
+.naglowek-akcje {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  order: 2;
+}
+.menu { order: 1; }
+@media (min-width: 601px) {
+  .site-header { gap: 28px; }
+  .logo { margin-right: auto; }
+}
+
+.przelacz-motyw {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+.przelacz-motyw:hover { transform: rotate(-15deg) scale(1.05); }
+.ikona-slonce { display: none; }
+.ciemny .ikona-slonce { display: inline; }
+.ciemny .ikona-ksiezyc { display: none; }
+
+/* --- status "otwarte teraz" --- */
+.status-otwarcia {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-style: normal;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #b91c1c;
+}
+.status-otwarcia::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+.status-otwarcia--otwarte { color: #15803d; }
+.status-otwarcia--otwarte::before { animation: puls 1.6s ease-in-out infinite; }
+@keyframes puls {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.5); }
+  50% { box-shadow: 0 0 0 5px rgba(21, 128, 61, 0); }
+}
+.powitanie-info a { color: inherit; text-decoration: none; }
+
+/* --- wykres popularności: większy i animowany --- */
+.wykres-podpis { font-size: 12px; font-weight: 500; fill: #0f172a; }
+.wykres-wartosc { font-size: 12px; font-weight: 700; fill: #0f766e; }
+.wykres-pasek {
+  fill: #0f766e;
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: rosnij 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.wykres-pasek:hover { fill: #115e59; }
+@keyframes rosnij {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* --- elementy wjeżdżające przy przewijaniu --- */
+.odslon {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.odslon.widoczny {
+  opacity: 1;
+  transform: none;
+}
+
+/* --- rezerwacja --- */
+.rezerwacja-uklad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 32px;
+}
+.rezerwacja-opis { flex: 1 1 260px; color: #475569; line-height: 1.6; }
+.rezerwacja-opis p { margin-top: 0; }
+.rezerwacja-opis ul { padding-left: 18px; margin: 0; }
+.rezerwacja-form {
+  flex: 2 1 420px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.rezerwacja-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #475569;
+}
+.rezerwacja-form .pelna { grid-column: 1 / -1; }
+.rezerwacja-form input,
+.rezerwacja-form select,
+.rezerwacja-form textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+.rezerwacja-form input:focus,
+.rezerwacja-form select:focus,
+.rezerwacja-form textarea:focus {
+  outline: 2px solid #0f766e;
+  outline-offset: 1px;
+}
+.rezerwacja-form button { border: none; cursor: pointer; font: inherit; font-weight: 600; }
+.rezerwacja-form button:disabled { opacity: 0.6; cursor: wait; }
+.komunikat { margin: 0; min-height: 1.4em; font-size: 0.95rem; }
+.komunikat--ok { color: #15803d; }
+.komunikat--blad { color: #b91c1c; }
+
+@media (max-width: 600px) {
+  .naglowek-akcje { order: 0; }
+  .rezerwacja-uklad { padding: 20px; }
+  .rezerwacja-form { grid-template-columns: 1fr; }
+}
+
+/* ================= TRYB CIEMNY =================
+   Klasa .ciemny na <html> nadpisuje jasne kolory. */
+.ciemny body { background-color: #0b1120; color: #e2e8f0; }
+.ciemny .site-header { background-color: #111827; border-bottom-color: #1f2937; }
+.ciemny .logo { color: #f1f5f9; }
+.ciemny .logo polyline,
+.ciemny .powitanie-rower polyline { stroke: #e2e8f0; }
+.ciemny .menu a { color: #94a3b8; }
+.ciemny .menu a:hover { color: #5eead4; }
+.ciemny .przelacz-motyw { background-color: #1f2937; border-color: #374151; }
+.ciemny .btn-secondary { background-color: #1f2937; color: #e2e8f0; border-color: #374151; }
+.ciemny .btn-secondary:hover { background-color: #273449; }
+.ciemny .user-greeting { background-color: #0f2a2a; border-color: #134e4a; color: #5eead4; }
+.ciemny .powitanie-tekst p,
+.ciemny .rezerwacja-opis { color: #94a3b8; }
+.ciemny .powitanie-info { border-top-color: #1f2937; }
+.ciemny .powitanie-info span { color: #94a3b8; }
+.ciemny .powitanie-rower { background-color: #0f2a2a; border-color: #134e4a; }
+.ciemny .card,
+.ciemny .tabela-ramka,
+.ciemny .wykres,
+.ciemny .rezerwacja-uklad { background-color: #111827; border-color: #1f2937; }
+.ciemny .card p,
+.ciemny .card__number { color: #94a3b8; }
+.ciemny .card_price { color: #5eead4; }
+.ciemny .card--highlight { background-color: #0f766e; border-color: #0f766e; }
+.ciemny .card--highlight p { color: #ccfbf1; }
+.ciemny .card--highlight .card__number,
+.ciemny .card--highlight .card_price { color: #ffffff; }
+.ciemny .price-table th { background-color: #1f2937; color: #94a3b8; }
+.ciemny .price-table th,
+.ciemny .price-table td { border-top-color: #1f2937; }
+.ciemny .price-table td:nth-child(2) { color: #94a3b8; }
+.ciemny .wykres figcaption { color: #94a3b8; }
+.ciemny .wykres-podpis,
+.ciemny .chart-svg text { fill: #e2e8f0; }
+.ciemny .wykres-wartosc { fill: #5eead4; }
+.ciemny .wykres-pasek,
+.ciemny .chart-svg rect { fill: #14b8a6; }
+.ciemny .filtr input,
+.ciemny .rezerwacja-form input,
+.ciemny .rezerwacja-form select,
+.ciemny .rezerwacja-form textarea { background-color: #0b1120; border-color: #374151; color: #e2e8f0; }
+.ciemny .rezerwacja-form label { color: #94a3b8; }
+.ciemny .rezerwacja-form input[type="date"] { color-scheme: dark; }
+.ciemny .status-otwarcia { color: #f87171; }
+.ciemny .status-otwarcia--otwarte { color: #4ade80; }
+.ciemny .komunikat--ok { color: #4ade80; }
+.ciemny .komunikat--blad { color: #f87171; }
+.ciemny #kontakt { background-color: #050914; }

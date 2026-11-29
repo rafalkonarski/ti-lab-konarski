@@ -7,6 +7,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
     <title>Szprycha — Serwis Rowerowy</title>
+    <script>
+      try {
+        const zapisany = localStorage.getItem('motyw');
+        const systemCiemny = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (zapisany === 'ciemny' || (!zapisany && systemCiemny)) {
+          document.documentElement.classList.add('ciemny');
+        }
+      } catch (e) {}
+    </script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -22,9 +31,15 @@
         <span>Szprycha</span>
       </a>
 
-      <button class="menu-toggle" aria-expanded="false" aria-label="Przełącz nawigację">
+      <div class="naglowek-akcje">
+        <button class="przelacz-motyw" type="button" aria-label="Przełącz tryb ciemny" title="Tryb jasny / ciemny">
+          <span class="ikona-ksiezyc" aria-hidden="true">🌙</span>
+          <span class="ikona-slonce" aria-hidden="true">☀️</span>
+        </button>
+        <button class="menu-toggle" aria-expanded="false" aria-label="Przełącz nawigację">
         Menu
       </button>
+      </div>
 
       <nav class="menu">
         <a href="#uslugi">Usługi</a>
@@ -48,6 +63,7 @@
             <div>
               <span>Godziny</span>
               <strong>Pn–Pt 9–18, Sob 10–14</strong>
+              <em id="status-otwarcia" class="status-otwarcia" hidden></em>
             </div>
             <div>
               <span>Adres</span>
