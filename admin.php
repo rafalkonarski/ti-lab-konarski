@@ -3,8 +3,15 @@ require 'auth.php';
 require 'baza.php';
 
 $blad = '';
+$edytowana = null;   // usługa, którą właśnie edytujemy (formularz po prawej)
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // każdy formularz panelu musi przynieść token z sesji (ochrona przed CSRF)
+    if (!csrf_poprawny($_POST['csrf'] ?? null)) {
+        http_response_code(403);
+        exit('Nieprawidłowy token formularza. Odśwież panel i spróbuj ponownie.');
+    }
+
     $akcja = $_POST['akcja'] ?? '';
 
     if ($akcja === 'dodaj') {
@@ -20,6 +27,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $blad = 'Podaj nazwę (do 100 znaków) i cenę większą od zera.';
+    }
+
+    // edycja usługi (Update w CRUD)
+    if ($akcja === 'edytuj') {
+        $id = (int) ($_POST['id'] ?? 0);
+        $nazwa = trim($_POST['nazwa'] ?? '');
+        $czas = trim($_POST['czas'] ?? '');
+        $cena = (int) ($_POST['cena'] ?? 0);
+
+        if ($nazwa !== '' && mb_strlen($nazwa) <= 100 && mb_strlen($czas) <= 20 && $cena > 0) {
+            $z = $pdo->prepare('UPDATE uslugi SET nazwa = :nazwa, czas = :czas, cena = :cena WHERE id = :id');
+            $z->execute(['nazwa' => $nazwa, 'czas' => $czas, 'cena' => $cena, 'id' => $id]);
+            header('Location: admin.php?ok=zmieniono');
+            exit;
+        }
+
+        $blad = 'Podaj nazwę (do 100 znaków) i cenę większą od zera.';
+        $edytowana = ['id' => $id, 'nazwa' => $nazwa, 'czas' => $czas, 'cena' => $cena];
     }
 
     // rezerwacje: zmiana statusu i usuwanie
@@ -50,6 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $komunikaty = [
     'dodano' => 'Usługa dodana.',
+    'zmieniono' => 'Zmiany zapisane.',
     'usunieto' => 'Usługa usunięta.',
     'status' => 'Zmieniono status rezerwacji.',
     'usunieto_rez' => 'Rezerwacja usunięta.',
@@ -58,8 +84,16 @@ $ok = $komunikaty[$_GET['ok'] ?? ''] ?? '';
 
 $uslugi = $pdo->query('SELECT id, nazwa, czas, cena FROM uslugi ORDER BY nazwa')->fetchAll();
 
-$rezerwacje = $pdo->query('SELECT r.id, u.nazwa AS usluga, r.imie, r.telefon, r.data, r.uwagi, r.status
-                           FROM rezerwacje r JOIN uslugi u ON u.id = r.usluga_id
+// admin.php?edytuj=3 – wczytaj usługę do formularza edycji
+if ($edytowana === null && isset($_GET['edytuj'])) {
+    $z = $pdo->prepare('SELECT id, nazwa, czas, cena FROM uslugi WHERE id = ?');
+    $z->execute([(int) $_GET['edytuj']]);
+    $edytowana = $z->fetch() ?: null;
+}
+
+// LEFT JOIN: rezerwacja nie znika z listy, gdy ktoś usunie jej usługę z cennika
+$rezerwacje = $pdo->query('SELECT r.id, COALESCE(u.nazwa, \'(usługa usunięta)\') AS usluga, r.imie, r.telefon, r.data, r.uwagi, r.status
+                           FROM rezerwacje r LEFT JOIN uslugi u ON u.id = r.usluga_id
                            ORDER BY r.status = \'zrealizowana\', r.data')->fetchAll();
 $noweRezerwacje = count(array_filter($rezerwacje, fn($r) => $r['status'] === 'nowa'));
 $kolorStatusu = ['nowa' => 'warning', 'potwierdzona' => 'primary', 'zrealizowana' => 'success'];
@@ -70,6 +104,7 @@ $kolorStatusu = ['nowa' => 'warning', 'potwierdzona' => 'primary', 'zrealizowana
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Panel · Szprycha</title>
+    <meta name="csrf" content="<?= htmlspecialchars($_SESSION['csrf']) ?>" />
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
@@ -82,7 +117,10 @@ $kolorStatusu = ['nowa' => 'warning', 'potwierdzona' => 'primary', 'zrealizowana
         <div class="d-flex align-items-center gap-3">
           <span class="navbar-text">Zalogowany: <?= htmlspecialchars($_SESSION['uzytkownik']) ?></span>
           <a href="index.php" class="btn btn-sm btn-outline-light">Strona</a>
-          <a href="wyloguj.php" class="btn btn-sm btn-light">Wyloguj</a>
+          <form method="post" action="wyloguj.php" class="m-0">
+            <?= csrf_pole() ?>
+            <button class="btn btn-sm btn-light">Wyloguj</button>
+          </form>
         </div>
       </div>
     </nav>
@@ -115,8 +153,10 @@ $kolorStatusu = ['nowa' => 'warning', 'potwierdzona' => 'primary', 'zrealizowana
                     <td><?= htmlspecialchars($usluga['nazwa']) ?></td>
                     <td><?= htmlspecialchars($usluga['czas']) ?></td>
                     <td class="text-end text-nowrap"><?= (int) $usluga['cena'] ?> zł</td>
-                    <td class="text-end">
-                      <form method="post" class="d-inline">
+                    <td class="text-end text-nowrap">
+                      <a href="admin.php?edytuj=<?= (int) $usluga['id'] ?>" class="btn btn-sm btn-outline-primary">Edytuj</a>
+                      <form method="post" class="d-inline" onsubmit="return confirm('Usunąć tę usługę?')">
+                        <?= csrf_pole() ?>
                         <input type="hidden" name="akcja" value="usun" />
                         <input type="hidden" name="id" value="<?= (int) $usluga['id'] ?>" />
                         <button class="btn btn-sm btn-outline-danger">Usuń</button>
@@ -130,8 +170,36 @@ $kolorStatusu = ['nowa' => 'warning', 'potwierdzona' => 'primary', 'zrealizowana
         </div>
 
         <div class="col-lg-4">
+          <?php if ($edytowana): ?>
+          <form method="post" class="card card-body border-primary">
+            <h2 class="h5 mb-3">Edytuj usługę</h2>
+            <?= csrf_pole() ?>
+            <input type="hidden" name="akcja" value="edytuj" />
+            <input type="hidden" name="id" value="<?= (int) $edytowana['id'] ?>" />
+            <div class="mb-3">
+              <label for="e-nazwa" class="form-label">Nazwa</label>
+              <input id="e-nazwa" name="nazwa" class="form-control" required maxlength="100"
+                     value="<?= htmlspecialchars($edytowana['nazwa']) ?>" />
+            </div>
+            <div class="mb-3">
+              <label for="e-czas" class="form-label">Czas realizacji</label>
+              <input id="e-czas" name="czas" class="form-control" maxlength="20"
+                     value="<?= htmlspecialchars($edytowana['czas']) ?>" />
+            </div>
+            <div class="mb-3">
+              <label for="e-cena" class="form-label">Cena (zł)</label>
+              <input id="e-cena" name="cena" type="number" min="1" class="form-control" required
+                     value="<?= (int) $edytowana['cena'] ?>" />
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-primary flex-fill">Zapisz zmiany</button>
+              <a href="admin.php" class="btn btn-outline-secondary">Anuluj</a>
+            </div>
+          </form>
+          <?php else: ?>
           <form method="post" class="card card-body" id="form-usluga">
             <h2 class="h5 mb-3">Dodaj usługę</h2>
+            <?= csrf_pole() ?>
             <input type="hidden" name="akcja" value="dodaj" />
             <div class="mb-3">
               <label for="nazwa" class="form-label">Nazwa</label>
@@ -148,6 +216,7 @@ $kolorStatusu = ['nowa' => 'warning', 'potwierdzona' => 'primary', 'zrealizowana
             <button class="btn btn-primary w-100">Dodaj</button>
             <div id="komunikat" class="mt-3" role="status"></div>
           </form>
+          <?php endif; ?>
         </div>
       </div>
 
@@ -185,6 +254,7 @@ $kolorStatusu = ['nowa' => 'warning', 'potwierdzona' => 'primary', 'zrealizowana
                   <td class="small text-muted"><?= htmlspecialchars($r['uwagi']) ?></td>
                   <td>
                     <form method="post" class="d-flex gap-2">
+                      <?= csrf_pole() ?>
                       <input type="hidden" name="akcja" value="status_rezerwacji" />
                       <input type="hidden" name="id" value="<?= (int) $r['id'] ?>" />
                       <select name="status" class="form-select form-select-sm border-<?= $kolorStatusu[$r['status']] ?? 'secondary' ?>" onchange="this.form.submit()">
@@ -195,7 +265,8 @@ $kolorStatusu = ['nowa' => 'warning', 'potwierdzona' => 'primary', 'zrealizowana
                     </form>
                   </td>
                   <td class="text-end">
-                    <form method="post" class="d-inline">
+                    <form method="post" class="d-inline" onsubmit="return confirm('Usunąć tę rezerwację?')">
+                      <?= csrf_pole() ?>
                       <input type="hidden" name="akcja" value="usun_rezerwacje" />
                       <input type="hidden" name="id" value="<?= (int) $r['id'] ?>" />
                       <button class="btn btn-sm btn-outline-danger">Usuń</button>
