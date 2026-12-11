@@ -28,6 +28,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($_SESSION['uzytkownik'])) {
         odpowiedz(401, ['blad' => 'Musisz być zalogowany.']);
     }
+    // token CSRF z nagłówka X-CSRF-Token (admin.js bierze go z <meta name="csrf">)
+    if (!hash_equals($_SESSION['csrf'] ?? '', $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) {
+        odpowiedz(403, ['blad' => 'Nieprawidłowy token. Odśwież panel.']);
+    }
     if (!str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')) {
         odpowiedz(415, ['blad' => 'Wyślij dane jako JSON.']);
     }

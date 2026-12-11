@@ -28,7 +28,11 @@ function dodajWiersz(usluga) {
     lista.append(tr);
 }
 
-formularz.addEventListener('submit', async function(event) {
+// token CSRF z <meta name="csrf"> – serwer sprawdza go przy każdym POST do api.php
+const tokenCsrf = document.querySelector('meta[name="csrf"]').content;
+
+// formularz "Dodaj" nie istnieje, gdy po prawej jest formularz edycji
+if (formularz) formularz.addEventListener('submit', async function(event) {
     event.preventDefault();
 
     const dane = {
@@ -39,7 +43,7 @@ formularz.addEventListener('submit', async function(event) {
     try {
         const odpowiedz = await fetch('api.php', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': tokenCsrf},
             body: JSON.stringify(dane),
         });
         const wynik = await odpowiedz.json();
@@ -51,6 +55,6 @@ formularz.addEventListener('submit', async function(event) {
             pokazKomunikat(wynik.blad || ('Błąd HTTP ' + odpowiedz.status), 'danger');
         }
     } catch(blad){
-        pokazKomunikat('Brak połaczenia z serwerem.', 'danger');
+        pokazKomunikat('Brak połączenia z serwerem.', 'danger');
     }
 });
