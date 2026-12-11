@@ -19,6 +19,7 @@ GitHub Pages nie uruchamia PHP, dlatego cennik z bazy danych i panel administrac
 | Lab 3 | PHP, baza danych i mini-CMS | `baza.php`, `setup.php`, `login.php`, `auth.php`, `admin.php`, `wyloguj.php` |
 | Lab 4 | API i fetch (cennik na żywo) | `api.php`, `app.js`, `admin.js` |
 | Rozszerzenia | tryb ciemny, animacje, status otwarcia, rezerwacje online | `style.css`, `app.js`, `rezerwacje.php`, `admin.php` |
+| Poprawki | edycja usług (pełny CRUD), token CSRF, wylogowanie przez POST | `admin.php`, `auth.php`, `api.php`, `admin.js`, `wyloguj.php` |
 
 ## Uruchomienie w GitHub Codespaces (najszybciej)
 
@@ -47,7 +48,7 @@ php -S localhost:8000
 | --- | --- | --- |
 | `GET api.php` | wszystkie usługi, posortowane po cenie | 200 |
 | `GET api.php?max=60` | usługi z ceną do 60 zł (filtr na żywo z opóźnieniem 300 ms) | 200, 400 (max nie jest liczbą) |
-| `POST api.php` z JSON `{"nazwa", "czas", "cena"}` | dodanie usługi (tylko po zalogowaniu) | 201, 401 (brak sesji), 415 (nie JSON), 400 (złe dane) |
+| `POST api.php` z JSON `{"nazwa", "czas", "cena"}` | dodanie usługi (tylko po zalogowaniu, z nagłówkiem `X-CSRF-Token`) | 201, 401 (brak sesji), 403 (zły token), 415 (nie JSON), 400 (złe dane) |
 | inna metoda (np. `PUT`) | nieobsługiwana | 405 |
 
 ## Rozszerzenia
@@ -56,6 +57,7 @@ php -S localhost:8000
 - **Animowany wykres popularności** – paski SVG „rosną” (`@keyframes` + `transform: scaleX`), wartość wypisana na końcu paska.
 - **Animacje przy przewijaniu** – `IntersectionObserver` dodaje klasę, gdy element pojawia się na ekranie; wyłączone przy `prefers-reduced-motion`.
 - **Status „Otwarte teraz / Zamknięte”** – JavaScript porównuje bieżący czas (przeliczony na strefę `Europe/Warsaw`) z godzinami otwarcia, odświeżany co minutę.
+- **Edycja usług** – przycisk „Edytuj” w panelu otwiera formularz z wypełnionymi danymi i zapisuje zmiany przez `UPDATE` (panel ma pełny CRUD: dodawanie, lista, edycja, usuwanie).
 - **Rezerwacje online** – formularz wysyła JSON przez `fetch` do `rezerwacje.php` (POST bez logowania; GET tylko dla admina). Serwer sprawdza usługę, imię, telefon (9 cyfr) i datę (od dziś do 60 dni, bez niedziel). W panelu lista rezerwacji ze zmianą statusu: nowa → potwierdzona → zrealizowana.
 
 | Żądanie | Opis | Kody odpowiedzi |
@@ -71,6 +73,9 @@ php -S localhost:8000
 - hasła zapisywane jako skrót `password_hash()`, sprawdzane przez `password_verify()`
 - panel chroniony strażnikiem `auth.php`, nowy identyfikator sesji po zalogowaniu
 - zmiany w bazie tylko metodą POST, z przekierowaniem po zapisie (wzorzec Post/Redirect/Get)
+- token CSRF: losowy ciąg w sesji (`random_bytes`), dołączany do każdego formularza panelu i wysyłany przez `fetch` w nagłówku `X-CSRF-Token`; serwer porównuje go przez `hash_equals()` i bez niego zwraca 403
+- wylogowanie tylko przyciskiem (POST z tokenem), a nie linkiem
+- usunięcie usługi nie ukrywa jej rezerwacji (`LEFT JOIN`, w panelu „(usługa usunięta)”)
 - dane z API wstawiane do strony przez `textContent`, nigdy `innerHTML` (ochrona przed XSS po stronie JavaScriptu)
 - zapis przez API sprawdza kolejno: sesję (401), format JSON (415, utrudnia CSRF) i poprawność danych (400); walidacja w przeglądarce (`min`, `required`) to tylko wygoda, właściwa walidacja jest na serwerze
 

@@ -17,8 +17,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (empty($_SESSION['uzytkownik'])) {
         odpowiedz(401, ['blad' => 'Musisz być zalogowany.']);
     }
-    $lista = $pdo->query('SELECT r.id, u.nazwa AS usluga, r.imie, r.telefon, r.data, r.uwagi, r.status
-                          FROM rezerwacje r JOIN uslugi u ON u.id = r.usluga_id
+    $lista = $pdo->query('SELECT r.id, COALESCE(u.nazwa, \'(usługa usunięta)\') AS usluga, r.imie, r.telefon, r.data, r.uwagi, r.status
+                          FROM rezerwacje r LEFT JOIN uslugi u ON u.id = r.usluga_id
                           ORDER BY r.data')->fetchAll();
     odpowiedz(200, $lista);
 }

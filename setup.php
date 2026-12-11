@@ -6,7 +6,7 @@ if (PHP_SAPI !== 'cli') {
 
 $haslo = $argv[1] ?? '';
 if (strlen($haslo) < 8) {
-    exit("Uzycie: php.steup.php TWOJE_HASLO min. 8 znaków\n");
+    exit("Użycie: php setup.php TWOJE_HASLO (min. 8 znaków)\n");
 }
 
 require 'baza.php';
